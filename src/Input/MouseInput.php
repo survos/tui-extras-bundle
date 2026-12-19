@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace Survos\TuiExtrasBundle\Input;
 
 use Survos\TuiExtrasBundle\Contract\MouseAwareInterface;
+use Survos\TuiExtrasBundle\Enum\MouseAction;
+use Survos\TuiExtrasBundle\Enum\MouseButton;
 use Survos\TuiExtrasBundle\Event\MouseEvent;
 use Symfony\Component\Tui\Event\InputEvent;
 use Symfony\Component\Tui\Tui;
+use WachterJohannes\TuiMouse\ClickTracker;
+use WachterJohannes\TuiMouse\MouseButton as ReportButton;
+use WachterJohannes\TuiMouse\MouseEvent as Report;
+use WachterJohannes\TuiMouse\MouseEventKind;
+use WachterJohannes\TuiMouse\MouseTracking;
 
 final class MouseInput
 {
-    private const ENABLE = "\x1b[?1000h\x1b[?1002h\x1b[?1006h";
-    private const DISABLE = "\x1b[?1006l\x1b[?1002l\x1b[?1000l";
-
     private bool $attached = false;
 
     public function __construct(
@@ -23,24 +27,31 @@ final class MouseInput
 
     public function attach(Tui $tui): void
     {
-        if ($this->attached) {
+        if ($this->attached || !class_exists(ClickTracker::class)) {
             return;
         }
         $this->attached = true;
 
-        $tui->addListener(function (InputEvent $input) use ($tui): void {
+        $clicks = new ClickTracker();
+        $lastHit = null;
+        $tui->addListener(function (InputEvent $input) use ($tui, $clicks, &$lastHit): void {
+            $data = $input->getData();
+            if (!str_starts_with($data, "\033[<") && !str_starts_with($data, "\033[M")) {
+                return;
+            }
+            // Never let an invalid or unsupported mouse report reach a text editor.
+            $input->stopPropagation();
             $widgets = $tui->getFocusManager()->all();
             $target = $tui->getFocus() ?? ($widgets[0] ?? null);
             if (null === $target) {
                 return;
             }
 
-            $mouse = $this->parser->parse($input->getData(), $target);
+            $mouse = $this->parser->parse($data, $target);
             if (null === $mouse) {
                 return;
             }
 
-            $input->stopPropagation();
             // Keep global listeners (including tab handlers) working over non-interactive chrome.
             $hit = null;
             foreach ($widgets as $candidate) {
@@ -54,10 +65,18 @@ final class MouseInput
             if (null === $hit && !$tui->isRunning() && $target instanceof MouseAwareInterface && null === $tui->getWidgetRect($target)) {
                 $hit = $target;
             }
+            if ($lastHit !== $hit || $mouse->isWheel() || MouseAction::Drag === $mouse->action) {
+                $clicks->reset();
+            }
+            $lastHit = $hit;
             if (null !== $hit) {
+                $count = 0;
+                if (MouseAction::Press === $mouse->action && MouseButton::Left === $mouse->button) {
+                    $count = $clicks->track(new Report(MouseEventKind::Press, ReportButton::Left, $mouse->column, $mouse->row));
+                }
                 $local = $tui->getWidgetRect($hit)?->toRelative($mouse->row, $mouse->column);
                 $mouse = new MouseEvent($hit, $mouse->column, $mouse->row, $mouse->button, $mouse->action,
-                    $mouse->shift, $mouse->alt, $mouse->ctrl, $local['col'] ?? null, $local['row'] ?? null);
+                    $mouse->shift, $mouse->alt, $mouse->ctrl, $local['col'] ?? null, $local['row'] ?? null, $count);
             }
             $tui->getEventDispatcher()->dispatch($mouse);
 
@@ -70,14 +89,19 @@ final class MouseInput
 
     public function run(Tui $tui, bool $fullScreen = false): void
     {
-        $this->attach($tui);
-        // Pointer reports are screen-relative. Anchor the layout at the origin for hit testing.
-        $tui->getTerminal()->write(($fullScreen ? "\033[?1049h\033[H" : '').self::ENABLE);
+        // A linked development checkout can precede the host's Composer update.
+        if (!class_exists(MouseTracking::class)) {
+            $tui->run();
 
+            return;
+        }
+        $this->attach($tui);
+        $tracking = new MouseTracking($tui->getTerminal(), alternateScreen: $fullScreen, drag: true);
         try {
+            $tracking->enable();
             $tui->run();
         } finally {
-            $tui->getTerminal()->write(self::DISABLE.($fullScreen ? "\033[?1049l" : ''));
+            $tracking->disable();
         }
     }
 }

@@ -104,6 +104,31 @@ final class FormTest extends TestCase
         }
     }
 
+    public function testHorizontalWheelTargetsDrinkAndCannotSubmitOrToggleExtras(): void
+    {
+        $events = [];
+        $widget = new A2uiFormWidget(Form::parse(file_get_contents(__DIR__.'/../../demo/a2ui/coffee.json')), static function ($event) use (&$events): void {
+            $events[] = $event;
+        });
+        $tui = new Tui(terminal: new VirtualTerminal(80, 18));
+        $tui->add($widget)->setFocus($widget);
+        (new MouseInput())->attach($tui);
+        $tui->start();
+        try {
+            $tui->processRender();
+            foreach (["\033[<0;4;6M", "\033[<67;4;4M", "\033[<66;4;7M", "\033[<67;6;13M", "\033[<0;6;11M", 'Sam', "\033[<128;6;13M"] as $data) {
+                $tui->handleInput($data);
+                $tui->processRender();
+            }
+            self::assertSame([], $events);
+            $tui->handleInput("\033[<0;6;13M");
+            self::assertCount(1, $events);
+            self::assertSame(['drink' => ['latte'], 'extras' => ['cream'], 'name' => 'Sam'], (array) $events[0]['action']['context']);
+        } finally {
+            $tui->stop();
+        }
+    }
+
     public function testShiftTabFromButtonDoesNotWriteDiagnosticsIntoTheScreen(): void
     {
         $form = Form::parse(file_get_contents(__DIR__.'/../../demo/a2ui/coffee.json'));

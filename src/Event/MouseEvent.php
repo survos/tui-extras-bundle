@@ -22,6 +22,7 @@ final class MouseEvent extends AbstractEvent
         public readonly bool $ctrl = false,
         public readonly ?int $widgetColumn = null,
         public readonly ?int $widgetRow = null,
+        public readonly int $clickCount = 0,
     ) {
         parent::__construct($target);
     }

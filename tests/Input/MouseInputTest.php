@@ -48,6 +48,29 @@ final class MouseInputTest extends TestCase
         self::assertSame(1, $widget->keyboardInputCount);
     }
 
+    public function testClickTrackingAndIgnoredReports(): void
+    {
+        $tui = new Tui(terminal: new VirtualTerminal());
+        $widget = new MouseAwareTestWidget();
+        $tui->add($widget)->setFocus($widget);
+        $input = new MouseInput();
+        $input->attach($tui);
+        $input->attach($tui);
+        $tui->handleInput("\033[<128;1;1M");
+        $tui->handleInput("\033[<0;0;3M");
+        self::assertNull($widget->lastMouseEvent);
+        self::assertSame(0, $widget->keyboardInputCount);
+        foreach ([1, 2, 3, 1] as $count) {
+            $tui->handleInput("\033[<0;2;1M");
+            self::assertSame($count, $widget->lastMouseEvent->clickCount);
+            $tui->handleInput("\033[<0;2;1m");
+            self::assertSame(0, $widget->lastMouseEvent->clickCount);
+        }
+        $tui->handleInput("\033[<67;2;1M");
+        $tui->handleInput("\033[<0;2;1M");
+        self::assertSame(1, $widget->lastMouseEvent->clickCount);
+    }
+
     public function testRunRestoresMouseMode(): void
     {
         $terminal = new VirtualTerminal();
@@ -65,8 +88,8 @@ final class MouseInputTest extends TestCase
     {
         $terminal = new VirtualTerminal();
         (new MouseInput())->run(new NonRunningTui(terminal: $terminal), fullScreen: true);
-        self::assertStringStartsWith("\033[?1049h\033[H", $terminal->getOutput());
-        self::assertStringEndsWith("\033[?1049l", $terminal->getOutput());
+        self::assertStringStartsWith("\033[?1049h\033[2J\033[H", $terminal->getOutput());
+        self::assertStringEndsWith("\033[?1049l\033[?25h", $terminal->getOutput());
     }
 
     public function testRunRestoresMouseModeWhenTuiThrows(): void

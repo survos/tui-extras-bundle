@@ -143,16 +143,29 @@ final class A2uiFormWidget extends AbstractWidget implements FocusableInterface,
         if ($this->done || $this->isBufferingPaste()) {
             return;
         }
+        $row = $event->widgetRow ?? $event->row;
+        if ($row < 0 || $row >= $this->visibleRows) {
+            return;
+        }
         if ($event->isWheel()) {
+            if (MouseButton::WheelLeft === $event->button || MouseButton::WheelRight === $event->button) {
+                $index = $this->hits[$row + $this->firstRow][0][2] ?? null;
+                $field = null === $index ? null : array_values($this->form->fields)[$index] ?? null;
+                if ($field && $field['options'] && !$field['multiple']) {
+                    $this->index = $index;
+                    $this->handleInput(MouseButton::WheelLeft === $event->button ? "\033[D" : "\033[C");
+                }
+
+                return;
+            }
             if (MouseButton::WheelUp === $event->button || MouseButton::WheelDown === $event->button) {
                 $this->handleInput(MouseButton::WheelUp === $event->button ? "\033[A" : "\033[B");
             }
 
             return;
         }
-        $row = $event->widgetRow ?? $event->row;
         $col = $event->widgetColumn ?? $event->column;
-        if (MouseAction::Press !== $event->action || MouseButton::Left !== $event->button || $row >= $this->visibleRows) {
+        if (MouseAction::Press !== $event->action || MouseButton::Left !== $event->button) {
             return;
         }
         foreach ($this->hits[$row + $this->firstRow] ?? [] as [$start, $end, $index, $value]) {

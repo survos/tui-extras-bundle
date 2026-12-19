@@ -15,8 +15,9 @@ This shared bundle supplies terminal widgets, table sources and input adapters. 
 From this bundle in a prepared mono checkout run
 
 ```sh
+composer install
 composer validate --no-check-publish
-../../vendor/bin/phpunit --no-configuration --bootstrap ../../vendor/autoload.php tests/Input
+vendor/bin/phpunit --no-configuration --bootstrap tests/bootstrap.php tests
 ```
 
 For a standalone checkout substitute a test runner and autoloader with this bundle and its dependencies installed. Exercise widgets with a small RenderContext before sending events. Include empty results, resize, navigation, selection and callbacks when they are affected. Test escape sequence parsing independently of a live terminal. Check keyboard-only use, focus, search and terminal restoration in an interactive demo for input changes.

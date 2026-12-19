@@ -24,6 +24,12 @@ The table uses `InputWidget` for Unicode search, editing and paste. Press Enter
 to apply a query or Escape to restore the previous one. The `s` key sorts by the
 first visible sortable column and reverses direction on subsequent presses.
 
+[tui-mouse](https://github.com/wachterjohannes/tui-mouse) handles SGR and X10 parsing,
+click counting and terminal restoration. TUI Extras routes the events to widgets
+and preserves horizontal wheel directions. Use one `MouseInput` adapter per TUI.
+Do not also attach `MouseSupport`. Both listeners consume the same reports.
+Left presses on widgets expose `clickCount` (1–3). Other reports carry 0.
+
 The scroll wheel targets the rendered tree or table under the pointer using
 `Tui::getWidgetRect()`. Scrolling leaves keyboard focus in place.
 Clicking a tree or table row moves the cursor without activating the row.

@@ -3,12 +3,13 @@
 From the TUI Extras directory in mono, run
 
 ~~~sh
+composer install
 php demo/a2ui/coffee.php
 php demo/a2ui/coffee.php --preview
 asciinema play demo/a2ui/coffee.cast
 ~~~
 
-Click a drink, any extras, and the name field. Type Sam and click Preview order.
+Click a drink or scroll horizontally over the Drink row to cycle choices. Click any extras and the name field. Type Sam and click Preview order.
 
 Shift-Tab moves back one field. For keyboard use, press Right for Latte, Tab for Extras, then Up or Down and Space to toggle each checkbox. All four extras are optional. Tab to the name field, type Sam, press Tab, then Enter to preview the order. Escape exits without an action. The demo prints JSON locally. No order is placed.
 
