@@ -1,7 +1,11 @@
 # survos/tui-extras-bundle — Demo App
 
-A minimal HTTP-less Symfony 8.1 application demonstrating the TUI extra widgets.
+A minimal HTTP-less Symfony 8.2 application demonstrating the TUI extra widgets.
 No web stack, no Doctrine, no Twig — just `ConsoleBundle` + `SurvosTuiExtrasBundle`.
+
+## A2UI coffee demo
+
+In mono, run `php a2ui/coffee.php` from this directory. See [the guide](../A2UI.md) for the recording and optional dependency.
 
 ## Quick start
 
@@ -61,7 +65,7 @@ Try typing `str_` to see all string functions, `array_` for array functions.
 
 ## Architecture
 
-This demo uses Symfony 8.1's **HTTP-less application** pattern:
+This demo uses Symfony 8.2's **HTTP-less application** pattern:
 
 ```php
 // src/Kernel.php — no FrameworkBundle, no HttpKernel

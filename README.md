@@ -1,8 +1,8 @@
 # survos/tui-extras-bundle
 
-Extra TUI widgets and data-source abstractions for [`symfony/tui`](https://github.com/symfony/tui) — the terminal UI component shipping in Symfony 8.1.
+Extra TUI widgets and data-source abstractions for [`symfony/tui`](https://github.com/symfony/tui) — the Symfony 8.2 terminal UI component.
 
-> **Status:** 0.1 — beta. Tracks `symfony/tui ^8.1` which is itself experimental.
+> **Status:** 0.1 — beta. Tracks `symfony/tui ^8.2` which is itself experimental.
 > Widgets are usable and the file browser works end-to-end. APIs may shift before 1.0.
 
 ---
@@ -17,10 +17,21 @@ Extra TUI widgets and data-source abstractions for [`symfony/tui`](https://githu
 | `TreeWidget` | Collapsible tree — `▼`/`►` branches, `──` leaves. Keyboard navigate. |
 | `DetailPanelWidget` | Read-only text/code pane with title and separator. |
 
-All bundled browsers opt into mouse reporting. The scroll wheel moves through
-the focused `TreeWidget` or `DataTableWidget`; keyboard navigation remains
-available. Mouse mode is disabled in a `finally` block when the TUI exits so
-normal terminal scrollback and text selection are restored.
+Try the optional [A2UI coffee demo](A2UI.md) in the terminal or in your browser with `vendor/bin/browse a2ui --web`. Both use the optional `survos/a2ui` library.
+
+The three split-pane browsers use `KeyBindingWidget` for focus-aware help.
+The table uses `InputWidget` for Unicode search, editing and paste. Press Enter
+to apply a query or Escape to restore the previous one. The `s` key sorts by the
+first visible sortable column and reverses direction on subsequent presses.
+
+The scroll wheel targets the rendered tree or table under the pointer using
+`Tui::getWidgetRect()`. Scrolling leaves keyboard focus in place.
+Clicking a tree or table row moves the cursor without activating the row.
+The coffee form supports clicking choices, toggling checkboxes and submitting.
+Use `fullScreen: true` for mouse coordinates anchored at the top left.
+Mouse events retain screen coordinates and expose `widgetRow` and `widgetColumn`
+relative to the target. The adapter restores mouse mode and the previous
+terminal screen in a `finally` block.
 
 Applications can enable the same behavior for custom widgets by implementing
 `MouseAwareInterface` and running the TUI through `MouseInput`:
@@ -30,7 +41,7 @@ $tui = new Tui();
 $tui->add($mouseAwareWidget);
 $tui->setFocus($mouseAwareWidget);
 
-(new MouseInput())->run($tui);
+(new MouseInput())->run($tui, fullScreen: true);
 ```
 
 ### Data sources (`TuiTableSourceInterface`)
@@ -52,8 +63,8 @@ $tui->setFocus($mouseAwareWidget);
 
 ## Requirements
 
-- PHP 8.1+
-- `symfony/tui ^8.1` (currently `8.1.x-dev`)
+- PHP 8.5+
+- `symfony/tui ^8.2`
 - `league/commonmark ^2.0` (for Markdown rendering)
 - `tempest/highlight ^2.0` (for code blocks within Markdown)
 

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 210">
+<defs>
+<linearGradient id="cup"><stop stop-color="#15443e"/><stop offset=".35" stop-color="#438172"/><stop offset=".88" stop-color="#21564c"/><stop offset="1" stop-color="#173f36"/></linearGradient>
+</defs>
+<ellipse cx="154" cy="162" rx="114" ry="29" fill="#e1d6bc"/>
+<ellipse cx="146" cy="155" rx="112" ry="30" fill="#183e35"/>
+<ellipse cx="146" cy="149" rx="114" ry="32" fill="#418072"/>
+<ellipse cx="146" cy="149" rx="98" ry="25" fill="#225a4d"/>
+<path d="M216 85C274 52 267 127 202 127" fill="none" stroke="#316c60" stroke-width="14"/>
+<path d="M67 76Q69 162 145 162T223 76" fill="url(#cup)"/>
+<ellipse cx="145" cy="76" rx="78" ry="37" fill="#fffaed"/>
+<ellipse cx="145" cy="77" rx="72" ry="31" fill="#c5783e"/>
+<ellipse cx="145" cy="77" rx="65" ry="27" fill="#dfa262"/>
+<path fill="#fff1d4" d="M145 103C137 96 98 97 96 77Q112 88 137 89Q100 76 110 66Q117 75 138 78Q112 58 136 59Q143 59 145 64Q158 51 171 63Q174 70 151 78Q174 74 181 66Q190 76 153 89Q179 88 194 77Q191 97 145 103"/>
+<path d="M145 68L143 103L147 103Z" fill="#c5783e"/>
+</svg>

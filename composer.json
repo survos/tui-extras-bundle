@@ -13,7 +13,13 @@
         "tempest/highlight": "^2.0",
         "symfony/console": "^8.2"
     },
+    "require-dev": {
+        "phpunit/phpunit": "^13.0",
+        "survos/a2ui": "^2.5"
+    },
     "suggest": {
+        "survos/a2ui": "Enable terminal and browser A2UI 1.0 forms and local action events.",
+        "ext-fileinfo": "Detect media types for local browser previews.",
         "doctrine/dbal": "For DoctrineTableSource",
         "survos/field-bundle": "For FieldDescriptor-based column definitions via TuiColumn::fromFieldDescriptor()"
     },

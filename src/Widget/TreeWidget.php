@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Survos\TuiExtrasBundle\Widget;
 
 use Survos\TuiExtrasBundle\Contract\MouseAwareInterface;
+use Survos\TuiExtrasBundle\Enum\MouseAction;
 use Survos\TuiExtrasBundle\Enum\MouseButton;
 use Survos\TuiExtrasBundle\Event\MouseEvent;
 use Survos\TuiExtrasBundle\Event\TreeNodeChangeEvent;
@@ -145,6 +146,10 @@ class TreeWidget extends AbstractWidget implements FocusableInterface, MouseAwar
 
     public function handleInput(string $data): void
     {
+        if (null !== $this->onInput && ($this->onInput)($data)) {
+            return;
+        }
+
         $kb = $this->getKeybindings();
 
         if ($kb->matches($data, 'cursor_up')) {
@@ -208,6 +213,15 @@ class TreeWidget extends AbstractWidget implements FocusableInterface, MouseAwar
 
     public function handleMouse(MouseEvent $event): void
     {
+        if (MouseAction::Press === $event->action && MouseButton::Left === $event->button) {
+            $position = $this->scrollOffset + ($event->widgetRow ?? $event->row);
+            if (isset($this->visible[$position])) {
+                $this->moveCursor($position - $this->cursor);
+            }
+
+            return;
+        }
+
         match ($event->button) {
             MouseButton::WheelUp => $this->moveCursor(-1),
             MouseButton::WheelDown => $this->moveCursor(1),
@@ -238,6 +252,11 @@ class TreeWidget extends AbstractWidget implements FocusableInterface, MouseAwar
             'activate' => [Key::ENTER, Key::SPACE],
             'quit' => ['q', Key::ctrl('c')],
         ];
+    }
+
+    protected static function getDefaultKeybindingLabels(): array
+    {
+        return ['cursor_up' => 'Up', 'cursor_down' => 'Down', 'expand' => 'Expand', 'collapse' => 'Collapse', 'activate' => 'Open', 'quit' => 'Quit'];
     }
 
     private function rebuildVisible(): void

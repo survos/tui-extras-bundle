@@ -61,6 +61,14 @@ final class MouseInputTest extends TestCase
         );
     }
 
+    public function testFullScreenRestoresPreviousBuffer(): void
+    {
+        $terminal = new VirtualTerminal();
+        (new MouseInput())->run(new NonRunningTui(terminal: $terminal), fullScreen: true);
+        self::assertStringStartsWith("\033[?1049h\033[H", $terminal->getOutput());
+        self::assertStringEndsWith("\033[?1049l", $terminal->getOutput());
+    }
+
     public function testRunRestoresMouseModeWhenTuiThrows(): void
     {
         $terminal = new VirtualTerminal();

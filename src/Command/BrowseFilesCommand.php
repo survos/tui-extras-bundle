@@ -21,6 +21,7 @@ use Symfony\Component\Tui\Style\Style;
 use Symfony\Component\Tui\Style\StyleSheet;
 use Symfony\Component\Tui\Tui;
 use Symfony\Component\Tui\Widget\ContainerWidget;
+use Symfony\Component\Tui\Widget\KeyBindingWidget;
 
 /**
  * Collapsible file tree (left) with instant syntax-highlighted preview (right).
@@ -130,9 +131,9 @@ class BrowseFilesCommand
         $split->add($detail);
 
         $tui = new Tui($stylesheet);
-        $tui->add($split);
+        $tui->add($split)->add(new KeyBindingWidget());
         $tui->setFocus($tree);
-        (new MouseInput())->run($tui);
+        (new MouseInput())->run($tui, fullScreen: true);
 
         $selected = $tree->getCursorNode();
         if (null !== $selected && $selected->isLeaf()) {

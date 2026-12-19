@@ -6,6 +6,7 @@ namespace Survos\TuiExtrasBundle\Widget;
 
 use Survos\TuiExtrasBundle\Contract\MouseAwareInterface;
 use Survos\TuiExtrasBundle\Contract\TuiTableSourceInterface;
+use Survos\TuiExtrasBundle\Enum\MouseAction;
 use Survos\TuiExtrasBundle\Enum\MouseButton;
 use Survos\TuiExtrasBundle\Event\MouseEvent;
 use Survos\TuiExtrasBundle\Event\TableRowChangeEvent;
@@ -17,6 +18,7 @@ use Symfony\Component\Tui\Render\RenderContext;
 use Symfony\Component\Tui\Widget\AbstractWidget;
 use Symfony\Component\Tui\Widget\FocusableInterface;
 use Symfony\Component\Tui\Widget\FocusableTrait;
+use Symfony\Component\Tui\Widget\InputWidget;
 use Symfony\Component\Tui\Widget\KeybindingsTrait;
 use Symfony\Component\Tui\Widget\QuitableTrait;
 
@@ -35,7 +37,7 @@ use Symfony\Component\Tui\Widget\QuitableTrait;
  *   ↑/k  row up       ↓/j  row down
  *   PgUp/←  page up   PgDn/→  page down
  *   /    enter search  Esc  clear search
- *   Enter  dispatch SelectEvent   q  quit
+ *   Enter  dispatch TableRowEvent   q  quit
  *
  * Keybindings (search mode):
  *   any printable char  append to query
@@ -57,17 +59,26 @@ class DataTableWidget extends AbstractWidget implements FocusableInterface, Mous
     private int $selectedRow = 0;
 
     private bool $searchMode = false;
-    private string $searchBuffer = '';
+    private readonly InputWidget $editor;
     private ?string $savedSearch = null; // restored on Escape
 
     /** @var array<array<string,mixed>> */
     private array $currentRows = [];
     private int $totalCount = 0;
-    private bool $dataDirty = true;
+    private bool $loaded = false;
 
     public function __construct(
         private readonly TuiTableSourceInterface $source,
     ) {
+        // The table owns focus. Registering the editor as another tab stop would bypass table input.
+        $this->editor = (new InputWidget())->setPrompt('/ ')
+            ->onSubmit(function (): void {
+                $this->searchMode = false;
+            })
+            ->onCancel(function (): void {
+                $this->searchMode = false;
+                $this->filter($this->savedSearch);
+            });
     }
 
     /** @return array<string,mixed>|null */
@@ -99,16 +110,10 @@ class DataTableWidget extends AbstractWidget implements FocusableInterface, Mous
         $searchLines = $this->searchMode ? 1 : 0;
         $dataLines = max(1, $totalRows - $headerLines - $footerLines - $searchLines);
 
-        // Re-fetch when limit changes (terminal resize) or data is dirty
-        if ($dataLines !== $this->limit || $this->dataDirty) {
+        if (!$this->loaded || $dataLines !== $this->limit) {
+            $position = $this->offset + $this->selectedRow;
             $this->limit = $dataLines;
-            $this->totalCount = $this->source->count($this->search);
-            $this->currentRows = iterator_to_array(
-                $this->source->rows($this->offset, $this->limit, $this->search, $this->sortBy, $this->sortDir),
-                false,
-            );
-            $this->selectedRow = min($this->selectedRow, max(0, \count($this->currentRows) - 1));
-            $this->dataDirty = false;
+            $this->loadPage($position);
         }
 
         $columns = $context->getColumns();
@@ -120,7 +125,7 @@ class DataTableWidget extends AbstractWidget implements FocusableInterface, Mous
 
         if ([] === $this->currentRows) {
             $msg = null !== $this->search ? "No results for \"{$this->search}\"" : 'No data';
-            $lines[] = $this->applyElement('no-match', '  '.AnsiUtils::truncateToWidth($msg, $columns - 4, ''));
+            $lines[] = $this->applyElement('no-match', AnsiUtils::truncateToWidth('  '.$msg, $columns, ''));
             for ($i = 1; $i < $dataLines; ++$i) {
                 $lines[] = '';
             }
@@ -134,19 +139,28 @@ class DataTableWidget extends AbstractWidget implements FocusableInterface, Mous
         }
 
         if ($this->searchMode) {
-            $searchLine = '/ '.$this->searchBuffer.'▌';
-            $lines[] = $this->applyElement('search', AnsiUtils::truncateToWidth($searchLine, $columns - 2, ''));
+            $this->editor->setFocused($this->isFocused());
+            $lines[] = $this->applyElement('search', $this->editor->render($context)[0]);
         }
 
         $lines[] = $this->renderStatusBar($columns);
 
-        return $lines;
+        return \array_slice($lines, 0, $totalRows);
     }
 
     public function handleInput(string $data): void
     {
+        if (null !== $this->onInput && ($this->onInput)($data)) {
+            return;
+        }
+
         if ($this->searchMode) {
-            $this->handleSearchInput($data);
+            $this->editor->handleInput($data);
+            if ($this->searchMode) {
+                $value = $this->editor->getValue();
+                $this->filter('' === $value ? null : $value);
+            }
+            $this->invalidate();
 
             return;
         }
@@ -166,21 +180,13 @@ class DataTableWidget extends AbstractWidget implements FocusableInterface, Mous
         }
 
         if ($kb->matches($data, 'page_up')) {
-            $this->offset = max(0, $this->offset - $this->limit);
-            $this->selectedRow = 0;
-            $this->dataDirty = true;
-            $this->invalidate();
+            $this->selectPosition(max(0, $this->offset - $this->limit));
 
             return;
         }
 
         if ($kb->matches($data, 'page_down')) {
-            if ($this->offset + $this->limit < $this->totalCount) {
-                $this->offset += $this->limit;
-                $this->selectedRow = 0;
-                $this->dataDirty = true;
-            }
-            $this->invalidate();
+            $this->selectPosition($this->offset + $this->limit);
 
             return;
         }
@@ -197,28 +203,28 @@ class DataTableWidget extends AbstractWidget implements FocusableInterface, Mous
         if ($kb->matches($data, 'search')) {
             $this->searchMode = true;
             $this->savedSearch = $this->search;
-            $this->searchBuffer = $this->search ?? '';
+            $this->editor->setValue($this->search ?? '');
             $this->invalidate();
 
             return;
         }
 
         if ($kb->matches($data, 'cancel')) {
-            if (null !== $this->search) {
-                $this->search = null;
-                $this->offset = 0;
-                $this->dataDirty = true;
-                $this->invalidate();
-            }
+            $this->filter(null);
 
             return;
         }
 
-        if ($kb->matches($data, 'sort_toggle') && null !== $this->sortBy) {
-            $this->sortDir = 'ASC' === $this->sortDir ? 'DESC' : 'ASC';
-            $this->offset = 0;
-            $this->dataDirty = true;
-            $this->invalidate();
+        if ($kb->matches($data, 'sort_toggle')) {
+            foreach ($this->source->columns() as $column) {
+                if ($column->visible && $column->sortable) {
+                    $this->sortDir = null !== $this->sortBy && 'ASC' === $this->sortDir ? 'DESC' : 'ASC';
+                    $this->sortBy = $column->key;
+                    $this->refreshSelection();
+
+                    break;
+                }
+            }
 
             return;
         }
@@ -231,6 +237,15 @@ class DataTableWidget extends AbstractWidget implements FocusableInterface, Mous
 
     public function handleMouse(MouseEvent $event): void
     {
+        if (MouseAction::Press === $event->action && MouseButton::Left === $event->button) {
+            $row = ($event->widgetRow ?? $event->row) - 2; // header and separator
+            if (isset($this->currentRows[$row])) {
+                $this->selectPosition($this->offset + $row);
+            }
+
+            return;
+        }
+
         match ($event->button) {
             MouseButton::WheelUp => $this->moveSelection(-1),
             MouseButton::WheelDown => $this->moveSelection(1),
@@ -240,26 +255,53 @@ class DataTableWidget extends AbstractWidget implements FocusableInterface, Mous
 
     private function moveSelection(int $delta): void
     {
-        if ($delta < 0) {
-            if ($this->selectedRow > 0) {
-                --$this->selectedRow;
-            } elseif ($this->offset > 0) {
-                $this->offset = max(0, $this->offset - $this->limit);
-                $this->selectedRow = max(0, $this->limit - 1);
-                $this->dataDirty = true;
-            }
-        } elseif ($delta > 0) {
-            if ($this->selectedRow < \count($this->currentRows) - 1) {
-                ++$this->selectedRow;
-            } elseif ($this->offset + $this->limit < $this->totalCount) {
-                $this->offset += $this->limit;
-                $this->selectedRow = 0;
-                $this->dataDirty = true;
-            }
+        $this->selectPosition($this->offset + $this->selectedRow + $delta);
+    }
+
+    private function selectPosition(int $position): void
+    {
+        if ($position < 0 || $position >= $this->totalCount || $position === $this->offset + $this->selectedRow) {
+            return;
         }
 
-        $this->dispatchSelectionChange();
+        if ($position < $this->offset || $position >= $this->offset + \count($this->currentRows)) {
+            $this->loadPage($position);
+        } else {
+            $this->selectedRow = $position - $this->offset;
+        }
         $this->invalidate();
+        $this->dispatchSelectionChange();
+    }
+
+    private function loadPage(int $position): void
+    {
+        $this->totalCount = $this->source->count($this->search);
+        $position = max(0, min($position, $this->totalCount - 1));
+        $this->offset = intdiv($position, $this->limit) * $this->limit;
+        $this->selectedRow = $position - $this->offset;
+        $this->currentRows = iterator_to_array(
+            $this->source->rows($this->offset, $this->limit, $this->search, $this->sortBy, $this->sortDir),
+            false,
+        );
+        $this->loaded = true;
+    }
+
+    private function filter(?string $search): void
+    {
+        if ($this->search !== $search) {
+            $this->search = $search;
+            $this->refreshSelection();
+        }
+    }
+
+    private function refreshSelection(): void
+    {
+        $previous = $this->getSelectedRow();
+        $this->loadPage(0);
+        $this->invalidate();
+        if ($previous !== $this->getSelectedRow()) {
+            $this->dispatchSelectionChange();
+        }
     }
 
     /** @return array<string,string[]> */
@@ -275,54 +317,26 @@ class DataTableWidget extends AbstractWidget implements FocusableInterface, Mous
             'cancel' => [Key::ESCAPE],
             'sort_toggle' => ['s'],
             'quit' => ['q', Key::ctrl('c')],
-            'search_backspace' => [Key::BACKSPACE, Key::DELETE],
+            'submit' => [Key::ENTER],
         ];
     }
 
-    private function handleSearchInput(string $data): void
+    public function getKeybindingLabels(): array
     {
-        $kb = $this->getKeybindings();
-
-        if ($kb->matches($data, 'cancel')) {
-            // Escape: abandon, restore search to what it was before entering search mode
-            $this->searchMode = false;
-            $this->search = $this->savedSearch;
-            $this->searchBuffer = '';
-            $this->offset = 0;
-            $this->dataDirty = true;
-            $this->invalidate();
-
-            return;
+        if ($this->searchMode) {
+            return ['submit' => 'Apply', 'cancel' => 'Cancel'];
         }
 
-        if ($kb->matches($data, 'select')) {
-            // Enter: commit and close the search bar (filter already applied live)
-            $this->searchMode = false;
-            $this->invalidate();
-
-            return;
+        if (null !== $this->keybindingLabels) {
+            return $this->keybindingLabels;
         }
 
-        if ($kb->matches($data, 'search_backspace')) {
-            $this->searchBuffer = mb_substr($this->searchBuffer, 0, -1);
-            $this->applyLiveSearch();
-
-            return;
+        $labels = ['search' => 'Search', 'row_up' => 'Up', 'row_down' => 'Down', 'page_down' => 'Page'];
+        if (array_any($this->source->columns(), static fn (TuiColumn $column) => $column->visible && $column->sortable)) {
+            $labels['sort_toggle'] = 'Sort';
         }
 
-        // Append printable character and apply immediately
-        if (1 === \strlen($data) && \ord($data) >= 32) {
-            $this->searchBuffer .= $data;
-            $this->applyLiveSearch();
-        }
-    }
-
-    private function applyLiveSearch(): void
-    {
-        $this->search = '' !== $this->searchBuffer ? $this->searchBuffer : null;
-        $this->offset = 0;
-        $this->dataDirty = true;
-        $this->invalidate();
+        return $labels + ['select' => 'Select', 'quit' => 'Quit'];
     }
 
     /** @param TuiColumn[] $cols */
@@ -335,9 +349,9 @@ class DataTableWidget extends AbstractWidget implements FocusableInterface, Mous
                 $label .= 'ASC' === $this->sortDir ? ' ▲' : ' ▼';
             }
             $parts[] = AnsiUtils::truncateToWidth(
-                str_pad($label, $widths[$i]),
+                $label,
                 $widths[$i],
-                '',
+                '', true,
             );
         }
 
@@ -371,9 +385,9 @@ class DataTableWidget extends AbstractWidget implements FocusableInterface, Mous
         foreach ($cols as $i => $col) {
             $cell = $this->formatCell($row[$col->key] ?? null, $col);
             $parts[] = AnsiUtils::truncateToWidth(
-                str_pad($cell, $widths[$i]),
+                $cell,
                 $widths[$i],
-                '…',
+                '…', true,
             );
         }
 
@@ -392,7 +406,7 @@ class DataTableWidget extends AbstractWidget implements FocusableInterface, Mous
 
         $searchHint = null !== $this->search ? " · search: \"{$this->search}\"" : '';
         $status = \sprintf(
-            ' %d–%d / %d  p.%d/%d%s   [/]search [↑↓]nav [PgDn]page [s]sort [q]quit',
+            ' %d–%d / %d  p.%d/%d%s',
             $from, $to, $this->totalCount,
             $page, $totalPages,
             $searchHint,

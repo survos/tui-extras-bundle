@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 210">
+<defs>
+<linearGradient id="cup"><stop stop-color="#bf6139"/><stop offset=".32" stop-color="#ed9561"/><stop offset=".85" stop-color="#ba522d"/><stop offset="1" stop-color="#8d3e27"/></linearGradient>
+<radialGradient id="crema"><stop stop-color="#452012"/><stop offset=".85" stop-color="#6b2e10"/><stop offset="1" stop-color="#eda54d"/></radialGradient>
+</defs>
+<ellipse cx="148" cy="153" rx="92" ry="28" fill="#e1d6bc"/>
+<ellipse cx="145" cy="146" rx="92" ry="29" fill="#a64a2a"/>
+<ellipse cx="145" cy="141" rx="94" ry="30" fill="#e28855"/>
+<ellipse cx="145" cy="141" rx="76" ry="22" fill="#be5b36"/>
+<path d="M199 90C252 61 237 132 187 128" fill="none" stroke="#cd6538" stroke-width="13"/>
+<path d="M87 78Q90 152 144 152T201 78" fill="url(#cup)"/>
+<ellipse cx="144" cy="78" rx="57" ry="21" fill="#fff3db"/>
+<ellipse cx="144" cy="80" rx="52" ry="16" fill="url(#crema)"/>
+<path d="M103 80Q132 62 173 74" fill="none" stroke="#e4a651" stroke-width="2" stroke-linecap="round"/>
+<path d="M122 47C109 36 138 35 125 20M150 42C139 32 164 27 153 14" fill="none" stroke="#a5937a" stroke-width="3" stroke-linecap="round"/>
+</svg>

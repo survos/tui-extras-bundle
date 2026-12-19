@@ -19,11 +19,12 @@ use Symfony\Component\Tui\Style\Style;
 use Symfony\Component\Tui\Style\StyleSheet;
 use Symfony\Component\Tui\Tui;
 use Symfony\Component\Tui\Widget\ContainerWidget;
+use Symfony\Component\Tui\Widget\KeyBindingWidget;
 
 /**
  * Browse PHP built-in functions with FTS5 search and reflection detail pane.
  * Demonstrates DataTableWidget + SqliteTableSource (in-memory SQLite + FTS5).
- * Works in any PHP 8.1+ environment — no host app dependency.
+ * Works in any PHP 8.5+ environment — no host app dependency.
  *
  * Try: / str_  · / array  · / date
  */
@@ -88,9 +89,9 @@ class BrowseFunctionsCommand
         $split->add($detail);
 
         $tui = new Tui($stylesheet);
-        $tui->add($split);
+        $tui->add($split)->add(new KeyBindingWidget());
         $tui->setFocus($table);
-        (new MouseInput())->run($tui);
+        (new MouseInput())->run($tui, fullScreen: true);
 
         $selected = $table->getSelectedRow();
         if (null !== $selected) {

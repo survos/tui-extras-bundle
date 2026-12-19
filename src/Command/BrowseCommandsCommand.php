@@ -19,6 +19,7 @@ use Symfony\Component\Tui\Style\Style;
 use Symfony\Component\Tui\Style\StyleSheet;
 use Symfony\Component\Tui\Tui;
 use Symfony\Component\Tui\Widget\ContainerWidget;
+use Symfony\Component\Tui\Widget\KeyBindingWidget;
 
 /**
  * TUI browser for all registered console commands.
@@ -119,9 +120,9 @@ class BrowseCommandsCommand
         $split->add($detail);
 
         $tui = new Tui($stylesheet);
-        $tui->add($split);
+        $tui->add($split)->add(new KeyBindingWidget());
         $tui->setFocus($tree);
-        (new MouseInput())->run($tui);
+        (new MouseInput())->run($tui, fullScreen: true);
 
         return Command::SUCCESS;
     }

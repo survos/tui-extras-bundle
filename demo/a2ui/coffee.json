@@ -1,0 +1,27 @@
+{
+  "version": "1.0",
+  "createSurface": {
+    "surfaceId": "coffee",
+    "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+    "components": [
+      {"id":"root","component":"Column","children":["title","note","drink","extras","name","print"]},
+      {"id":"title","component":"Text","text":"Coffee break"},
+      {"id":"note","component":"Text","text":"Choose a drink and a name for your cup. No order will be placed."},
+      {"id":"drink","component":"ChoicePicker","label":"Drink","variant":"mutuallyExclusive",
+       "options":[{"label":"Espresso","value":"espresso"},{"label":"Latte","value":"latte"}],
+       "value":{"@path":"/drink"}},
+      {"id":"extras","component":"ChoicePicker","label":"Extras","variant":"multipleSelection",
+       "options":[
+         {"label":"Cream","value":"cream"},
+         {"label":"Sugar","value":"sugar"},
+         {"label":"Whipped cream","value":"whipped-cream"},
+         {"label":"Cinnamon","value":"cinnamon"}
+       ],"value":{"@path":"/extras"}},
+      {"id":"name","component":"TextField","label":"Name on cup","value":{"@path":"/name"}},
+      {"id":"print","component":"Button","child":"caption",
+       "action":{"event":{"name":"previewOrder","context":{"drink":{"@path":"/drink"},"extras":{"@path":"/extras"},"name":{"@path":"/name"}}}}},
+      {"id":"caption","component":"Text","text":"Preview order"}
+    ],
+    "dataModel":{"drink":["espresso"],"extras":[],"name":""}
+  }
+}
