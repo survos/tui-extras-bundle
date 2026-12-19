@@ -24,6 +24,9 @@
         }
     },
     "extra": {
+        "ai-mate": {
+            "skills": ["skills"]
+        },
         "symfony": {
             "require": "^8.2"
         }
