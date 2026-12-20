@@ -1,6 +1,6 @@
 # Coffee break
 
-From the TUI Extras directory in mono, run
+From the root of a [TUI Extras checkout](https://github.com/survos/tui-extras-bundle), run
 
 ~~~sh
 composer install
@@ -23,7 +23,7 @@ vendor/bin/browse a2ui --web --surface=question.json
 cat question.json | vendor/bin/browse a2ui --web --surface=- --no-open
 ~~~
 
-In mono substitute `php demo/a2ui/coffee.php` for `vendor/bin/browse a2ui`. The command opens a temporary loopback URL and waits. With `--no-open` it prints only the private URL to stderr. Keep this URL private. On submit, stdout receives one validated action. Cancel exits with no output. Closing the tab alone leaves the link usable until timeout (default ten minutes). On timeout the command fails. No worker, broker, external service or application route is needed.
+In a standalone TUI Extras checkout, substitute `php demo/a2ui/coffee.php` for `vendor/bin/browse a2ui`. The command opens a temporary loopback URL and waits. With `--no-open` it prints only the private URL to stderr. Keep this URL private. On submit, stdout receives one validated action. Cancel exits with no output. Closing the tab alone leaves the link usable until timeout (default ten minutes). On timeout the command fails. No worker, broker, external service or application route is needed.
 
 To provide visual or audio choices, let trusted host code associate local files with existing field and option IDs. No extra fields go in the A2UI message. The browser never chooses a filesystem path or action name.
 
@@ -41,7 +41,7 @@ Use local PNG, JPEG, GIF or WebP images, or WAV, MP3, Ogg or M4A audio. Maximum 
 
 ## Optional integration
 
-The independent PHP library `survos/a2ui` parses the form. TUI Extras lists it in `suggest` and `require-dev`. The mono demo loads local source.
+The independent PHP library `survos/a2ui` parses the form. TUI Extras lists it in `suggest` and `require-dev`. Running `composer install` in a checkout includes the library for the demo.
 
 In a consuming project with both packages installed, run `vendor/bin/browse a2ui`. Without the library, only this command reports a missing dependency. A consuming app must require the library itself to use the widget.
 
@@ -61,6 +61,6 @@ $tui->add($widget)->setFocus($widget);
 (new MouseInput())->run($tui, fullScreen: true);
 ~~~
 
-The completion closure gets one action envelope or null on cancellation. The host owns authorization and dispatch. Use the [coffee fixture](demo/a2ui/coffee.json) as a template. The library accepts a single A2UI 1.0 createSurface with a Column, literal Text, single-choice and multi-select ChoicePicker inputs, TextField inputs, and one Button. See `lib/a2ui/README.md` in mono for limits.
+The completion closure gets one action envelope or null on cancellation. The host owns authorization and dispatch. Use the [coffee fixture](demo/a2ui/coffee.json) as a template. The library accepts a single A2UI 1.0 createSurface with a Column, literal Text, single-choice and multi-select ChoicePicker inputs, TextField inputs, and one Button. See the [accepted A2UI profile](https://github.com/survos/a2ui#accepted-profile) for limits.
 
-Run `../../vendor/bin/phpunit --no-configuration --bootstrap tests/bootstrap.php tests` in mono to exercise this checkout.
+From the repository root, run `vendor/bin/phpunit --no-configuration --bootstrap tests/bootstrap.php tests` to test the bundle.

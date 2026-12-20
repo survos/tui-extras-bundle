@@ -5,7 +5,7 @@ No web stack, no Doctrine, no Twig — just `ConsoleBundle` + `SurvosTuiExtrasBu
 
 ## A2UI coffee demo
 
-In mono, run `php a2ui/coffee.php` from this directory. See [the guide](../A2UI.md) for the recording and optional dependency.
+Run `composer install` at the root of the [TUI Extras repository](https://github.com/survos/tui-extras-bundle), then run `php demo/a2ui/coffee.php` from that same directory. See [the guide](../A2UI.md) for the recording and optional dependency.
 
 ## Quick start
 
